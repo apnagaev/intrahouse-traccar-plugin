@@ -18,6 +18,7 @@ function pointValues(position, trackerIndex) {
   const deviceId = Number(position.deviceId);
   const serverTime = timestamp(position.serverTime);
   if (!(serverTime > 0)) return;
+  const fixTime = timestamp(position.fixTime);
   const latitude = attributeNumber(position.latitude);
   const longitude = attributeNumber(position.longitude);
   const gpsValid = binary(position.valid) === 1 && Math.abs(latitude) <= 90 &&
@@ -26,14 +27,19 @@ function pointValues(position, trackerIndex) {
   const obdSpeed = attributeNumber(attrs.obdSpeed);
   const rpm = attributeNumber(attrs.rpm ?? attrs.engineRpm);
   const zones = position.geofenceIds ?? attrs.geofenceIds;
-  const geofences = Array.isArray(zones) ? zones.map(attributeNumber).filter(id => Number.isSafeInteger(id) && id > 0) : undefined;
+  let geofences;
+  if (gpsValid) {
+    // Traccar leaves geofenceIds null when a valid fix is outside all zones.
+    if (zones == null) geofences = [];
+    else if (Array.isArray(zones)) geofences = zones.map(attributeNumber).filter(id => Number.isSafeInteger(id) && id > 0);
+  }
   const ignition = binary(attrs.ignition) ?? binary(attributeNumber(attrs.ignition));
   const engineRunning = ['Ra', 'Rm'].includes(attrs.astart) ? true
     : rpm !== undefined ? rpm > 0 : ignition === 0 ? false : undefined;
   const odometer = attributeNumber(attrs.odometer);
   const totalDistance = attributeNumber(attrs.totalDistance);
   return {
-    deviceId, serverTime, raw: position, positionId: Number(position.id) || 0,
+    deviceId, serverTime, fixTime, raw: position, positionId: Number(position.id) || 0,
     fields: {
       latitude: gpsValid ? latitude : undefined,
       longitude: gpsValid ? longitude : undefined,
@@ -71,7 +77,9 @@ function snapshot(points, ids, mode, now, status) {
   const primary = candidates[0];
   const result = {
     mode, online: status.online, error: status.error,
-    trackers: ids.map(id => ({id, serverTime: points.get(id)?.serverTime ?? null})),
+    trackers: ids.map(id => ({
+      id, serverTime: points.get(id)?.serverTime ?? null, fixTime: points.get(id)?.fixTime ?? null
+    })),
     deviceId: primary?.deviceId, timestamp: primary?.serverTime,
     fresh: Boolean(status.online && primary && Math.abs(now - primary.serverTime) <= 300),
     sources: {}
@@ -81,6 +89,14 @@ function snapshot(points, ids, mode, now, status) {
       if (value === undefined || Object.hasOwn(result, property)) continue;
       result[property] = value;
       result.sources[property] = point.deviceId;
+    }
+  }
+  if (mode === 0) {
+    const latestGeo = newest.filter(point => point.fields.geofences !== undefined)
+      .sort((a, b) => (b.fixTime ?? 0) - (a.fixTime ?? 0) || compare(a, b))[0];
+    if (latestGeo) {
+      result.geofences = latestGeo.fields.geofences;
+      result.sources.geofences = latestGeo.deviceId;
     }
   }
   return result;
