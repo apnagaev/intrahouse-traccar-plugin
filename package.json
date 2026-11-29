@@ -1,6 +1,6 @@
 {
   "name": "intrahouse-traccar",
-  "version": "5.0.16",
+  "version": "5.0.17",
   "private": true,
   "main": "index.js",
   "engines": {"node": ">=18"},
