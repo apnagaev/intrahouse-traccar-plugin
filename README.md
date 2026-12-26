@@ -2,6 +2,10 @@
 
 Плагин читает последнюю известную позицию трекера через REST API Traccar. Подходит для Teltonika и других трекеров, подключённых к Traccar. Один экземпляр поддерживает до трёх трекеров на одном сервере.
 
+[Whereit](https://whereit.ru/) — сервис GPS-мониторинга на базе Traccar.
+
+**Каналы Nagaev Project** · [MAX](https://max.ru/channel_nagaevproject) · [Telegram](https://t.me/nagaevproject)
+
 ## Установка
 
 1. На GitHub нажмите **Code → Download ZIP** или [скачайте ZIP исходников](https://github.com/apnagaev/intrahouse-traccar-plugin/archive/refs/heads/main.zip).
